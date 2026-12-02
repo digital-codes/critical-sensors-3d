@@ -40,6 +40,7 @@ async function loadDaily(): Promise<void> {
  *  7-day zoom is active) so the page stays roughly in sync with the current
  *  measurements while it runs for days on end. */
 async function refreshAll(): Promise<void> {
+  console.log('Refreshing all series'); 
   await loadDaily();
   if (zoom.zoomed) await loadHourly();
 }
