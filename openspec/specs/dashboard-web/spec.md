@@ -92,6 +92,16 @@ the measuring source delivered by the endpoint.
   wind from the Referenz sensor, solar from SensorCity 116, soil from
   SensorCity 002) and each card names its source station
 
+#### Scenario: Series refresh on idle stage changes
+
+- **WHEN** the embedded scene's idle loop advances a camera view and
+  dispatches `wiese3d:idle-stage` (the season day is re-anchored to the real
+  date on each change, except the Blitz view)
+- **THEN** the data pane reloads the daily series without a page reload —
+  including the hourly window when the 7-day zoom is active — so a display
+  left running for days keeps following the current measurements; a failed
+  refresh keeps the previously loaded data on screen
+
 ### Requirement: Sensor data API endpoint
 
 `orchard/public/php/api.php` SHALL serve daily aggregates (min/mean/max per

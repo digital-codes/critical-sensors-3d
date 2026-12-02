@@ -18,6 +18,7 @@ import { createCameraUI } from './cameraui';
 import { createCat, type Cat } from './cat';
 import { createSparks, type Sparks } from './sparks';
 import { CONFIG, type SkyCondition } from './config';
+import { IDLE_STAGE_EVENT, type IdleStageDetail } from './idle-events';
 import { sceneRng } from './rng';
 
 function monthDay(day: number): string {
@@ -698,9 +699,11 @@ export async function mountOrchard(
     seasonInput.dispatchEvent(new Event('input'));
   }
 
-  /** navigate the season day back to the real calendar date (idle loop) */
+  /** navigate the season day back to the real calendar date (idle loop);
+   *  the season slider takes the 0-based day index (doy − 1, matching the
+   *  www store seed set via ctrl.setDay), so the readout shows today */
   function applyCurrentDate(): void {
-    setDayDirect(todayDay());
+    setDayDirect(todayDay() - 1);
   }
   if (presetsEl) {
     const btn = document.createElement('button');
@@ -717,7 +720,12 @@ export async function mountOrchard(
   // idle demo loop (CONFIG.IDLE): after 60 s without user input the view
   // cycles the presets (incl. Katze and Flug); dwell ~20 s per preset after
   // a running animation finished; any input stops the loop, resets the
-  // idle timer and flies back to the Tafel preset.
+  // idle timer and flies back to the Tafel preset. Every camera-view change
+  // re-anchors the season day to the real calendar date (only the Blitz
+  // view keeps its fixed storm day) and dispatches IDLE_STAGE_EVENT so an
+  // embedder can reload its remote data in step (www DataPane);
+  // applyCurrentDate/setDayDirect keep this untrusted — moving the day is
+  // not user input.
   const IDLE = CONFIG.IDLE;
   const idleStages = ['tafel', 'vergleich', 'erhoeht', 'blitz', 'katze', 'vogelflug'] as const;
   let lastInput = performance.now();
@@ -753,14 +761,18 @@ export async function mountOrchard(
   }
 
   function loopTick(): void {
-    // conclude the previous Blitz phase first: navigate back to the current
-    // date so the storm day does not stick around for the rest of the loop
-    if (idleStages[loopStage] === 'blitz') {
-      applyCurrentDate();
-    }
     loopStage = (loopStage + 1) % idleStages.length;
-    runStage(idleStages[loopStage]);
     const stage = idleStages[loopStage];
+    // multi-day runs: each camera-view change brings the season back to the
+    // real calendar date so scene, slider and readouts cannot drift from
+    // local time; only the Blitz view holds its fixed strike day
+    if (stage !== 'blitz') applyCurrentDate();
+    runStage(stage);
+    // announce the view change for embedders (www DataPane reloads the
+    // sensor series on it, keeping the dashboard in step with the loop)
+    window.dispatchEvent(
+      new CustomEvent<IdleStageDetail>(IDLE_STAGE_EVENT, { detail: { stage } }),
+    );
     // animated stages: the dwell only counts once the stage's animation
     // finished — Vogelflug until the flight ends, Katze until the cat's
     // patrol reaches its stop point (phase 'idle')
@@ -806,6 +818,10 @@ export async function mountOrchard(
     }
     if (flight.active) flight.stop();
     rig.applyPreset('tafel');
+    // the fly-back to Tafel is a camera-view change too: re-anchor the
+    // season day, so leaving the loop during/after Blitz does not leave
+    // the fixed storm date behind
+    applyCurrentDate();
     loopStage = -1;
   }
 

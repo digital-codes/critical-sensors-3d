@@ -285,7 +285,9 @@ export const CONFIG = {
     TREE_WIND: true,
   },
 
-  /** "Blitz" preset + idle demo loop (main.ts) */
+  /** "Blitz" preset + idle demo loop (main.ts): every stage change re-anchors
+   *  the season day to the real date (except Blitz) and dispatches
+   *  IDLE_STAGE_EVENT (idle-events.ts) for embedder data refreshes */
   IDLE: {
     /** inactivity (s) until the preset demo loop starts */
     TIMEOUT_S: 60,

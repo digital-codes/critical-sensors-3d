@@ -88,6 +88,17 @@ every `window.__scene3` merge replaces the object via spread, so never cache
 a captured reference. Compare panel, Kamera panel and footer remain
 standalone-only. Dashboard side: `../www/README.md`.
 
+**Idle demo loop + date sync:** the loop (`CONFIG.IDLE`) also runs in the
+embed. Every camera-view change re-anchors the season day to the real
+calendar date, so scene, day slider and date readouts cannot drift from
+local time on a display that runs for days — the Blitz view is the only
+exception (it holds its fixed storm day), and stopping the loop (any input)
+re-anchors via the fly-back to Tafel. Each change also dispatches the
+`wiese3d:idle-stage` window event (`src/idle-events.ts`, constant
+`IDLE_STAGE_EVENT`) with the new stage name as detail; the dashboard's
+DataPane reloads the sensor series on it, keeping the remote data fresh at
+the loop's cadence without a page reload.
+
 ### Sky conditions
 
 Four weather presets live in `src/config.ts` (`CONFIG.SKY.CONDITIONS`) —

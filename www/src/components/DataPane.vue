@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { fetchSeries, todayIso, isoShift, type ChannelSeries, type ChannelKey } from '../api';
+import { IDLE_STAGE_EVENT } from '../../../orchard/src/idle-events';
 import { useZoom } from '../store';
 import SeriesCard from './SeriesCard.vue';
 import LightCard from './LightCard.vue';
@@ -13,18 +14,46 @@ const hourly = ref<Partial<Record<ChannelKey, ChannelSeries>>>({});
 
 const CARD_ORDER: ChannelKey[] = ['co2', 'temperature', 'humidity', 'solar', 'wind'];
 
-onMounted(async () => {
+/** Load (or reload) the daily series. The first attempt decides whether the
+ *  pane shows its error message; once data is on screen, a failed refresh
+ *  keeps the previous block and only logs — the next idle tick retries. */
+async function loadDaily(): Promise<void> {
   try {
     const data = await fetchSeries();
     series.value = data.channels;
+    error.value = null;
   } catch (e) {
-    error.value =
-      'Sensorwerte nicht erreichbar. Läuft der PHP-Sensorserver? ' +
-      '(Entwicklung: `php -S 127.0.0.1:9000 -t ../orchard/public/php ../orchard/public/php/router.php`)';
-    console.error(e);
+    if (Object.keys(series.value).length === 0) {
+      error.value =
+        'Sensorwerte nicht erreichbar. Läuft der PHP-Sensorserver? ' +
+        '(Entwicklung: `php -S 127.0.0.1:9000 -t ../orchard/public/php ../orchard/public/php/router.php`)';
+      console.error(e);
+    } else {
+      console.warn('Update der Sensorwerte fehlgeschlagen — zeige die letzten Messwerte weiter.', e);
+    }
   } finally {
     loading.value = false;
   }
+}
+
+/** Idle-loop tick: reload the daily series (plus the hourly window when the
+ *  7-day zoom is active) so the page stays roughly in sync with the current
+ *  measurements while it runs for days on end. */
+async function refreshAll(): Promise<void> {
+  await loadDaily();
+  if (zoom.zoomed) await loadHourly();
+}
+
+onMounted(() => {
+  void loadDaily();
+  // the scene's idle loop announces every camera-view change; refetching on
+  // it keeps the dashboard current without a page reload. Registered on a
+  // window handler once (useZoom state is stable), torn down on unmount.
+  window.addEventListener(IDLE_STAGE_EVENT, refreshAll);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener(IDLE_STAGE_EVENT, refreshAll);
 });
 
 const got = (k: ChannelKey) => series.value[k]?.days ?? [];
