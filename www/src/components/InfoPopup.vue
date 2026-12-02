@@ -33,6 +33,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
           <img class="info-logo" src="/site/logo.png" alt="Katzenwedelwiesen Logo" />
           <h2>Katzenwedelwiesen</h2>
         </div>
+
+        <div class="credits-title">
+          <h3 class="credits-h3">Produced in cooperation with the ZKM | Center for Art and Media Karlsruhe</h3>
+        </div>
+
         <p class="info-lead">
           Umweltbeobachtung auf der Katzenwedelwiese: Live-Messwerte aus dem Sensornetz,
           eine jahreszeitliche 3D-Simulation der Streuobstwiese und die Wiesen-Fotoreihe
@@ -166,6 +171,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
   text-transform: uppercase;
   letter-spacing: 0.08em;
   opacity: 0.75;
+}
+.credits-h3 {
+  font-size: 16px;
+  text-transform: none !important;
+  letter-spacing: 0.02em;
+  opacity: 1 !important;
+  color: var(--accent-red);
 }
 .info-lead { margin: 0 0 4px; font-size: 16px; line-height: 1.55; }
 .info-modal ul { margin: 4px 0; padding-left: 20px; font-size: 15px; line-height: 1.6; }

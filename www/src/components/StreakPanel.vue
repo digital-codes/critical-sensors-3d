@@ -87,6 +87,16 @@ const label = (date: string): string =>
       >
         {{ label(p.date) }}
       </button>
+      <p class="credits">Produced in cooperation with the ZKM</p>
     </div>
   </section>
 </template>
+
+<style scoped>
+.credits {
+  height:100%;
+  margin:0;
+  margin-left: 3rem;
+  font-size: 150%;
+}
+</style>
