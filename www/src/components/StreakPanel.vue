@@ -14,7 +14,8 @@ import photos from '../../../orchard/src/photos.json';
  *  - 'off': strip hidden */
 const MODE = CONFIG.STREAK.MODE;
 const ImgSmear = MODE === 'smear'
-  ? defineAsyncComponent(() => import('@imgsmear/components/ImgSmear.vue'))
+//  ? defineAsyncComponent(() => import('@imgsmear/components/ImgSmear.vue'))
+  ? defineAsyncComponent(() => import('./ImgSmear.vue'))
   : null;
 
 const PHOTOS = photos.filter((p) => p.date < '2022-01-01');
